@@ -206,10 +206,12 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
 /* Ko-fi support link: small and quiet so it never competes with results */
 .support {
   display: block; text-align: center;
-  padding: 6px 0 2px; min-height: 28px;
+  padding: 4px 0 2px; min-height: 24px;
   font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
 }
 .support[hidden] { display: none; }
+/* No room for it on SE-size screens: the calculator comes first. */
+@media (max-height: 699px) { .support { display: none; } }
 
 /* Install row: small and quiet, only shown when the app can be installed */
 .install { display: flex; align-items: stretch; gap: 6px; }

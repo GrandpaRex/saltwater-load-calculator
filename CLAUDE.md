@@ -58,13 +58,14 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 ## Releasing
 
 1. Make the change and run `npm test` (Node 18+, no installs needed).
-2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.3.3`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.4.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
 3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
 4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
 
 ## Open items
 
-- **Ko-fi link:** `SUPPORT_URL` in `js/config.js` is `''`, so the link is hidden. The owner doesn't have a Ko-fi page yet. Fill it in when they do.
+- **Ko-fi link:** `SUPPORT_URL` is `https://ko-fi.com/GrandpaRex`. The link is hidden on screens under 700px tall (SE-size phones) because there's no room for it there.
+- **Pre-existing overflow at unusual heights:** with Tanks 2 and the Install row showing, 375×548 (iPhone SE in Safari with toolbars) overflows by ~22px and 375×621 by ~11px. Not yet fixed; the spec sizes (320×568, 375×667) fit.
 - **210 BBL calibration** is still provisional and awaiting field confirmation. When it's confirmed, update `barrelsPerFoot` and the 210 test cases, and set `provisional: false`.
 - **Real devices:** the owner confirmed on an iPhone (Dec 2026) that Add to Home Screen and offline launch work. **Android is not yet tested**: check the Install button, safe areas, the numeric keyboard and offline launch.
 - **Not in scope yet:** accounts, a backend, sync, and load history.

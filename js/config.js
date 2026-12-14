@@ -49,4 +49,4 @@ export const DEFAULTS = Object.freeze({
  * Optional "Buy me a Ko-fi" link shown under the Clear Gauges button.
  * Set to your page, e.g. 'https://ko-fi.com/yourname'. Leave '' to hide it.
  */
-export const SUPPORT_URL = '';
+export const SUPPORT_URL = 'https://ko-fi.com/GrandpaRex';
