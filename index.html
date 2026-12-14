@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Saltwater Load Calculator</title>
+  <meta name="description" content="Recommended saltwater loads and expected tank gauges. Works offline.">
+  <meta name="theme-color" content="#0d0f10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f1f1ee" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SW Load">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Apply saved theme before first paint to avoid a flash.
+    try { var t = localStorage.getItem('slc.theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="bar">
+      <h1><span class="full">Saltwater Load</span><span class="short">SW Load</span></h1>
+      <fieldset class="seg tanks" id="countSeg">
+        <legend>Tanks</legend>
+        <div class="seg-opts">
+          <label><input type="radio" name="count" value="1"><span>1</span></label>
+          <label><input type="radio" name="count" value="2"><span>2</span></label>
+          <label><input type="radio" name="count" value="3"><span>3</span></label>
+        </div>
+      </fieldset>
+      <button type="button" id="themeBtn" class="icon-btn" aria-label="Theme: auto">◐</button>
+    </header>
+
+    <!-- Gauges (inputs): the one tank you gauge -->
+    <section class="gauges" aria-label="Gauges">
+      <fieldset class="gauge" id="topGauge">
+        <legend>Top Gauge</legend>
+        <div class="ftin">
+          <label><input id="topFt" class="num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" placeholder="0" aria-label="Top gauge feet"><span>ft</span></label>
+          <label><input id="topIn" class="num" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" aria-label="Top gauge inches"><span>in</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="gauge" id="cutGauge">
+        <legend>Cut Gauge</legend>
+        <div class="ftin">
+          <label><input id="cutFt" class="num" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" placeholder="0" aria-label="Cut gauge feet"><span>ft</span></label>
+          <label><input id="cutIn" class="num" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="Cut gauge inches"><span>in</span></label>
+        </div>
+      </fieldset>
+    </section>
+
+    <!-- Results (outputs) -->
+    <section class="results" aria-label="Results" aria-live="polite">
+      <div id="status" class="status" data-state="empty" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="statusLabel" class="status-label">READY</span>
+        <span id="statusText" class="status-text">Enter Top and Cut gauges</span>
+      </div>
+      <div class="primary">
+        <div class="out big">
+          <div class="out-label">Recommended Pull</div>
+          <div class="out-value"><span id="outLoad">—</span><small> BBL</small></div>
+          <div class="out-sub" id="outEach" hidden></div>
+        </div>
+        <div class="out big">
+          <div class="out-label">Bottom Gauge</div>
+          <div class="out-value" id="outBottom">—</div>
+          <div class="out-sub" id="outBottomEach" hidden>in each tank</div>
+        </div>
+      </div>
+      <div class="secondary">
+        <div class="out"><div class="out-label">Pull Depth</div><div class="out-value" id="outDepth">—</div></div>
+        <div class="out"><div class="out-label">Ending Cut</div><div class="out-value" id="outCut">—</div></div>
+        <div class="out"><div class="out-label" id="waterLabel">Water Left</div><div class="out-value" id="outWater">—</div></div>
+      </div>
+    </section>
+
+    <!-- Settings (remembered) -->
+    <section class="settings" aria-label="Settings">
+      <div class="row2">
+        <fieldset class="seg" id="tankSeg">
+          <legend>Tank Size</legend>
+          <div class="seg-opts">
+            <label><input type="radio" name="tank" value="400-500"><span>400–500</span></label>
+            <label><input type="radio" name="tank" value="210"><span>210</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="seg" id="pullSeg">
+          <legend>Pull Type</legend>
+          <div class="seg-opts">
+            <label><input type="radio" name="pull" value="loadline"><span>Load Line</span></label>
+            <label><input type="radio" name="pull" value="bottom"><span>Bottom</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <fieldset class="seg" id="limitSeg">
+        <legend>Load Limit <em>— set for your weight restrictions</em></legend>
+        <div class="seg-opts" id="limitOpts"></div>
+      </fieldset>
+      <p id="calNote" class="note" hidden>210 BBL calibration is provisional — confirm in the field.</p>
+    </section>
+
+    <button type="button" id="clearBtn" class="clear" title="Clear gauges (Esc)">Clear Gauges</button>
+    <a id="supportLink" class="support" target="_blank" rel="noopener" hidden>If you enjoy using this, buy me a Ko-fi ☕</a>
+  </main>
+
+  <div id="updateBar" class="update" hidden>
+    <span>Update ready</span>
+    <button type="button" id="updateBtn">Reload</button>
+  </div>
+</body>
+</html>

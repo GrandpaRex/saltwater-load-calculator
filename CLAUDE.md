@@ -1,0 +1,67 @@
+# Saltwater Load Calculator: handoff for Claude
+
+This is an offline PWA for oilfield saltwater truck drivers, and dispatch also uses it on desktop. The driver enters one tank's Top and Cut gauges, and the app shows the recommended pull in BBL and the expected Bottom Gauge. It is plain HTML, CSS and JS: no framework, no build step, and no runtime dependencies. It is hosted on GitHub Pages.
+
+The README has the user-facing details (install steps, deployment, the calculation summary). This file covers what you need in order to change the code safely.
+
+## Ground rules from the owner
+
+- **Never commit and push to `main`.** Work on a branch.
+- **Never commit or push without explicit approval.** Show the diff and ask first.
+- Keep answers short. The owner wants an "OK for 140 BBL", not an essay, both in the app's UI text and in chat.
+
+## Layout
+
+```
+index.html            One-screen shell: header (title, Tanks 1/2/3, theme), gauges, results, settings, Clear, Ko-fi link
+css/styles.css        All styles. Phone first; 600–859px is tablet portrait; ≥860px is the two-column desktop layout
+js/config.js          SINGLE SOURCE for calibrations, buffers, load rules, tank counts, defaults, SUPPORT_URL
+js/calc.js            Pure engine (no DOM): parseGauge, formatFeetInches, calculate
+js/app.js             UI wiring, localStorage prefs, theme, keyboard, SW registration and update bar
+sw.js                 Service worker: precache list and CACHE_VERSION
+manifest.webmanifest  PWA manifest (no orientation lock on purpose, so tablets can rotate)
+icons/                PNG icons (192, 512, maskable 512, apple-touch 180) and favicon.svg
+tests/calc.test.js    node:test suite (50 tests)
+.github/workflows/deploy.yml  Runs tests, then deploys to Pages on push to main
+```
+
+Keep the engine separate from the UI. `calc.js` and `config.js` must never touch the DOM.
+
+## Business rules (as decided with the owner)
+
+- **Tanks:** 400–500 BBL = 20 BBL/ft. 210 BBL = 14 BBL/ft and is **provisional**: the UI shows a warning until `provisional: false` is set in config.
+- **Pull types:** **Load Line** (internal key `loadline`; formerly "Normal") has a 24″ target and a 21″ minimum. The 3″ tolerance exists only so the load can round up to the next 10 BBL. **Bottom** has 6″ for both target and minimum, with no tolerance.
+- **Load:** 10 BBL increments, 100 BBL minimum, 140 BBL trailer max, and never more than the selected load limit (100–140). The algorithm is round(ideal), then capped by floor(max at minimum buffer), then capped by the limit and by 140. Below 100 the result is "Not enough water for 100 BBL" and no load is recommended.
+- **Multi-tank (1/2/3):** the driver **gauges only one tank**. The other tanks are assumed identical. The load is split evenly and every tank drops the same depth: available = tanks × (cut − buffer) × BBL/in, and pullDepth = load ÷ (tanks × BBL/in). The buffers apply **per tank**. The 100 minimum and the load limit apply to the **whole load**. Each tank's share is not rounded (a 3-tank 140 is 46.7 each). Bottom Gauge, Ending Cut and Water Left are shown for the gauged tank. Check: for 140 BBL in a 400–500 tank, the drop is 7′, 3′ 6″ or 2′ 4″ for 1, 2 or 3 tanks.
+- **Status:** green = GO "OK for N BBL". Amber = CAUTION "OK for N BBL · tolerance, under 24″". Red = STOP (not enough water, or invalid input). The status always includes text, never color alone.
+- **Inputs:** feet must be whole numbers. Inches may be decimals, with 0 ≤ in < 12. Blank inches count as 0. Inches without feet is incomplete. Negative values, non-numbers, and a Top lower than the Cut are rejected.
+- **Display:** values are rounded to the nearest ¼″ for display only. Internal math keeps full precision, and intermediate values are snapped to 1e-9 so boundaries like exactly 95 or exactly 140 decide correctly.
+- **Saved:** tank count, tank size, pull type and load limit persist in localStorage (`slc.prefs.v1`). Gauges are never saved. The theme (auto/dark/light) is stored in `slc.theme`.
+
+## UI constraints
+
+- **Everything must fit on one phone screen with no scrolling, down to 320×568.** Re-check that after any UI change, including with Tanks set to 2.
+- No graphics, charts, animations or menus. The style is high contrast and industrial. Inputs are bordered "wells"; outputs are filled panels.
+- The Recommended Pull and Bottom Gauge stay the two big side-by-side numbers.
+- Gauges come first, then results, then settings. This keeps the results visible above the phone keyboard.
+- Keyboard: Enter moves to the next gauge field, and Esc clears the gauges.
+
+## Gotchas (bugs already fixed; don't reintroduce them)
+
+1. **SW first-install reload:** `controllerchange` also fires on the very first install. The app reloads **only** after the user taps "Reload" on the update bar (`userRequestedUpdate` flag in app.js). Reloading on first install wiped any gauges already typed.
+2. **Select-on-focus:** the field contents get selected only if the field already had a value when focused and is unchanged one frame later. A plain `rAF(select)` let fast typists overwrite their first digit.
+3. **Narrow screens:** at ≤400px the header shows "SW Load" and hides the visual "Tanks" legend (it is kept for screen readers). Segmented buttons use `nowrap`.
+
+## Releasing
+
+1. Make the change and run `npm test` (Node 18+, no installs needed).
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.1.1`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
+4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
+
+## Open items
+
+- **Ko-fi link:** `SUPPORT_URL` in `js/config.js` is `''`, so the link is hidden. The owner doesn't have a Ko-fi page yet. Fill it in when they do.
+- **210 BBL calibration** is still provisional and awaiting field confirmation. When it's confirmed, update `barrelsPerFoot` and the 210 test cases, and set `provisional: false`.
+- **Not yet tested on a real iPhone or Android device.** Testing so far was headless Chrome only. Check Add to Home Screen, safe areas, the numeric keyboards and offline launch.
+- **Not in scope yet:** accounts, a backend, sync, and load history.
