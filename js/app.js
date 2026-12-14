@@ -208,6 +208,54 @@ function registerServiceWorker() {
   });
 }
 
+/* ---------- Install (Add to Home Screen) ---------- */
+
+const INSTALL_HIDE_KEY = 'slc.installHidden';
+
+function setupInstall() {
+  const row = $('installRow');
+  const btn = $('installBtn');
+  const close = $('installClose');
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(INSTALL_HIDE_KEY) === '1'; } catch { /* ignore */ }
+  if (standalone || dismissed) return;
+
+  const hide = () => { row.hidden = true; };
+  close.addEventListener('click', () => {
+    hide();
+    try { localStorage.setItem(INSTALL_HIDE_KEY, '1'); } catch { /* ignore */ }
+  });
+
+  // iPhone/iPad never fire beforeinstallprompt: show the manual steps instead.
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    btn.textContent = 'Install: Share → Add to Home Screen';
+    btn.setAttribute('aria-disabled', 'true');
+    row.hidden = false;
+    return;
+  }
+
+  // Android / desktop Chrome and Edge: offer the browser's own install prompt.
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferred = e;
+    row.hidden = false;
+  });
+  btn.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    hide();
+  });
+  window.addEventListener('appinstalled', hide);
+}
+
+setupInstall();
+
 if (SUPPORT_URL) {
   const link = document.getElementById('supportLink');
   link.href = SUPPORT_URL;

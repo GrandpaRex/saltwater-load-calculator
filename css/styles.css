@@ -205,6 +205,17 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
 }
 .support[hidden] { display: none; }
 
+/* Install row: small and quiet, only shown when the app can be installed */
+.install { display: flex; align-items: stretch; gap: 6px; }
+.install[hidden] { display: none; }
+.install-btn, .install-close {
+  min-height: 36px; border-radius: 8px; border: 1px solid var(--well-border);
+  background: transparent; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.install-btn { flex: 1; padding: 4px 10px; color: var(--accent); }
+.install-btn[aria-disabled="true"] { color: var(--text); font-weight: 600; cursor: default; }
+.install-close { flex: none; width: 44px; color: var(--muted); }
+
 /* Update banner */
 .update {
   position: fixed; left: 50%; transform: translateX(-50%);
@@ -222,7 +233,8 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
   :root { --gap: 6px; }
   .num { height: 50px; font-size: 26px; }
   .seg-opts span { height: 40px; }
-  .clear { height: 46px; }
+  .clear { height: 42px; }
+  .install-btn, .install-close { min-height: 30px; font-size: 12px; }
   .out.big .out-value { font-size: clamp(32px, 10vw, 44px); }
 }
 
@@ -263,8 +275,9 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
       "gauges   results"
       "settings results"
       "clear    results"
+      "install  results"
       "support  results";
-    grid-template-rows: auto auto auto auto auto;
+    grid-template-rows: auto auto auto auto auto auto;
     column-gap: 32px;
     row-gap: 16px;
     align-content: center;
@@ -275,6 +288,7 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
   .results { grid-area: results; gap: 12px; align-self: start; }
   .settings { grid-area: settings; gap: 14px; margin-top: 0; }
   .clear { grid-area: clear; margin-top: 0; height: 56px; }
+  .install { grid-area: install; }
   .support { grid-area: support; text-align: left; align-self: start; }
 
   legend { font-size: 13px; }

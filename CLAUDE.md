@@ -13,7 +13,7 @@ The README has the user-facing details (install steps, deployment, the calculati
 ## Layout
 
 ```
-index.html            One-screen shell: header (title, Tanks 1/2/3, theme), gauges, results, settings, Clear, Ko-fi link
+index.html            One-screen shell: header (title, Tanks 1/2/3, theme), gauges, results, settings, Clear, Install row, Ko-fi link
 css/styles.css        All styles. Phone first; 600–859px is tablet portrait; ≥860px is the two-column desktop layout
 js/config.js          SINGLE SOURCE for calibrations, buffers, load rules, tank counts, defaults, SUPPORT_URL
 js/calc.js            Pure engine (no DOM): parseGauge, formatFeetInches, calculate
@@ -55,7 +55,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 ## Releasing
 
 1. Make the change and run `npm test` (Node 18+, no installs needed).
-2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.1.1`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.2.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
 3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
 4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
 
