@@ -246,7 +246,10 @@ function setupInstall() {
     return;
   }
 
-  // Android / desktop Chrome and Edge: offer the browser's own install prompt.
+  // Desktop (mouse/trackpad) never shows the row: installing is for phones and tablets.
+  if (!window.matchMedia('(pointer: coarse)').matches) return;
+
+  // Android Chrome and Edge: offer the browser's own install prompt.
   let deferred = null;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();

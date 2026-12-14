@@ -43,6 +43,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 - **Everything must fit on one phone screen with no scrolling, down to 320×568.** Re-check that after any UI change, including with Tanks set to 2.
 - No graphics, charts, animations or menus. The style is high contrast and industrial. Inputs are bordered "wells"; outputs are filled panels.
 - The Recommended Pull and Bottom Gauge stay the two big side-by-side numbers.
+- The Install row shows only on phones and tablets (iOS, or `pointer: coarse`), never on desktop, per the owner.
 - Gauges come first, then results, then settings. This keeps the results visible above the phone keyboard.
 - Keyboard: Enter moves to the next gauge field, and Esc clears the gauges. Typing a second digit also jumps to the next field (gauges never exceed 2 digits, per the owner); the last field blurs so the keyboard closes. A value with a decimal point does not auto-advance.
 
@@ -55,7 +56,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 ## Releasing
 
 1. Make the change and run `npm test` (Node 18+, no installs needed).
-2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.3.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.3.1`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
 3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
 4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
 
