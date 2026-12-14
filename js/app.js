@@ -114,7 +114,16 @@ function applyPrefs(p) {
 
 function wireInputs() {
   gaugeInputs.forEach((input, i) => {
-    input.addEventListener('input', render);
+    input.addEventListener('input', (e) => {
+      render();
+      // Gauges never go past 2 digits: jump to the next box after the second
+      // digit is typed. A decimal (6.5) stays put so it can be finished.
+      const typed = !e.inputType || e.inputType.startsWith('insert');
+      if (typed && /^\d{2}$/.test(input.value)) {
+        const next = gaugeInputs[i + 1];
+        if (next) next.focus(); else input.blur();
+      }
+    });
     // Select existing value so a new reading replaces it in one go.
     // Only if nothing has been typed since focusing (fast typists on desktop).
     input.addEventListener('focus', () => {

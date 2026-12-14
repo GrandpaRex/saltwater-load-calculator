@@ -44,7 +44,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 - No graphics, charts, animations or menus. The style is high contrast and industrial. Inputs are bordered "wells"; outputs are filled panels.
 - The Recommended Pull and Bottom Gauge stay the two big side-by-side numbers.
 - Gauges come first, then results, then settings. This keeps the results visible above the phone keyboard.
-- Keyboard: Enter moves to the next gauge field, and Esc clears the gauges.
+- Keyboard: Enter moves to the next gauge field, and Esc clears the gauges. Typing a second digit also jumps to the next field (gauges never exceed 2 digits, per the owner); the last field blurs so the keyboard closes. A value with a decimal point does not auto-advance.
 
 ## Gotchas (bugs already fixed; don't reintroduce them)
 
@@ -55,7 +55,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 ## Releasing
 
 1. Make the change and run `npm test` (Node 18+, no installs needed).
-2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.2.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.3.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
 3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
 4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
 
@@ -63,5 +63,5 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 
 - **Ko-fi link:** `SUPPORT_URL` in `js/config.js` is `''`, so the link is hidden. The owner doesn't have a Ko-fi page yet. Fill it in when they do.
 - **210 BBL calibration** is still provisional and awaiting field confirmation. When it's confirmed, update `barrelsPerFoot` and the 210 test cases, and set `provisional: false`.
-- **Not yet tested on a real iPhone or Android device.** Testing so far was headless Chrome only. Check Add to Home Screen, safe areas, the numeric keyboards and offline launch.
+- **Real devices:** the owner confirmed on an iPhone (Dec 2026) that Add to Home Screen and offline launch work. **Android is not yet tested**: check the Install button, safe areas, the numeric keyboard and offline launch.
 - **Not in scope yet:** accounts, a backend, sync, and load history.
