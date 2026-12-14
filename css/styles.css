@@ -318,3 +318,11 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
   .num:hover:not(:focus) { border-color: var(--muted); }
   .support:hover { color: var(--text); }
 }
+
+/* ---------- Installed app (home screen), phones and tablets ----------
+   iOS blurs the strip just below the status bar, so drop the header clear of it.
+   The Install row is hidden when installed, which frees the room. Kept last so it
+   wins over the tablet padding above. */
+@media (display-mode: standalone) and (max-width: 859px) {
+  .app { padding-top: calc(max(6px, env(safe-area-inset-top)) + 24px); }
+}

@@ -6,7 +6,7 @@
  * removed when the new worker activates.
  */
 
-const CACHE_VERSION = 'v1.3.2';
+const CACHE_VERSION = 'v1.3.3';
 const CACHE_NAME = `slc-${CACHE_VERSION}`;
 
 // Relative to the service worker's location, so this works at a domain root
