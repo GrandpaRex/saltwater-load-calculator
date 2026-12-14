@@ -51,12 +51,13 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 
 1. **SW first-install reload:** `controllerchange` also fires on the very first install. The app reloads **only** after the user taps "Reload" on the update bar (`userRequestedUpdate` flag in app.js). Reloading on first install wiped any gauges already typed.
 2. **Select-on-focus:** the field contents get selected only if the field already had a value when focused and is unchanged one frame later. A plain `rAF(select)` let fast typists overwrite their first digit.
-3. **Narrow screens:** at ≤400px the header shows "SW Load" and hides the visual "Tanks" legend (it is kept for screen readers). Segmented buttons use `nowrap`.
+3. **Narrow screens:** below 480px the header shows "SW Load" (the full title collides with the "Tanks" label on large iPhones); at ≤400px the visible "Tanks" label is hidden too. Segmented buttons use `nowrap`.
+4. **Tanks label on iPhone:** iOS Safari draws a fieldset `<legend>` above the 1/2/3 buttons and ignores `float`. The header's legend is screen-reader only; the visible label is the `.tanks-label` span beside the buttons.
 
 ## Releasing
 
 1. Make the change and run `npm test` (Node 18+, no installs needed).
-2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.3.1`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.3.2`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
 3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
 4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
 

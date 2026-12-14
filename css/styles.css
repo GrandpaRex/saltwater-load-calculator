@@ -97,18 +97,24 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
 
 /* Header tank-count selector */
 .bar { gap: 10px; }
-.bar h1 { flex: 1; min-width: 0; white-space: nowrap; }
+.bar h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar h1 .short { display: none; }
 .seg.tanks { display: flex; align-items: center; gap: 8px; }
-.seg.tanks legend { float: left; margin: 0; }
+/* The legend is for screen readers only: Safari draws a fieldset legend above the
+   buttons whatever the CSS says, so the visible label is a plain span beside them. */
+.seg.tanks legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
+.tanks-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .seg.tanks .seg-opts { padding: 2px; }
 .seg.tanks .seg-opts label { flex: none; width: 40px; }
 .seg.tanks .seg-opts span { height: 36px; font-size: 16px; }
-@media (max-width: 400px) {
+/* Up to 479px the full title, "Tanks" label and buttons don't fit on one line: use "SW Load". */
+@media (max-width: 479px) {
   .bar h1 .full { display: none; }
   .bar h1 .short { display: inline; }
-  /* Keep "Tanks" for screen readers; the 1-2-3 buttons speak for themselves visually. */
-  .seg.tanks legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 400px) {
+  /* The 1-2-3 buttons speak for themselves visually on narrow phones. */
+  .tanks-label { display: none; }
 }
 
 .out-sub { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -291,7 +297,7 @@ legend em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transf
   .install { grid-area: install; }
   .support { grid-area: support; text-align: left; align-self: start; }
 
-  legend { font-size: 13px; }
+  legend, .tanks-label { font-size: 13px; }
   .num { height: 68px; font-size: 34px; }
   .seg-opts span { height: 52px; font-size: 16px; }
 
