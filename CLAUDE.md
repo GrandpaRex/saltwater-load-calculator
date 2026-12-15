@@ -21,7 +21,7 @@ js/app.js             UI wiring, localStorage prefs, theme, keyboard, SW registr
 sw.js                 Service worker: precache list and CACHE_VERSION
 manifest.webmanifest  PWA manifest (no orientation lock on purpose, so tablets can rotate)
 icons/                PNG icons (192, 512, maskable 512, apple-touch 180) and favicon.svg
-tests/calc.test.js    node:test suite (50 tests)
+tests/calc.test.js    node:test suite (57 tests)
 .github/workflows/deploy.yml  Runs tests, then deploys to Pages on push to main
 ```
 
@@ -37,6 +37,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 - **Inputs:** feet must be whole numbers. Inches may be decimals, with 0 ≤ in < 12. Blank inches count as 0. Inches without feet is incomplete. Negative values, non-numbers, and a Top lower than the Cut are rejected.
 - **Display:** values are rounded to the nearest ¼″ for display only. Internal math keeps full precision, and intermediate values are snapped to 1e-9 so boundaries like exactly 95 or exactly 140 decide correctly.
 - **Saved:** tank count, tank size, pull type and load limit persist in localStorage (`slc.prefs.v1`). Gauges are never saved. The theme (auto/dark/light) is stored in `slc.theme`.
+- **No cut gauge (issue #1):** a Cut of 0′ 0″ (or 0 with blank inches) means the tank has no readable cut. `calculate` then uses the Top as the cut, keeps the same buffers, sets `noCut: true`, and returns amber "OK for N BBL · no cut, from Top". Not enough water is still red.
 
 ## UI constraints
 
@@ -58,7 +59,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 ## Releasing
 
 1. Make the change and run `npm test` (Node 18+, no installs needed).
-2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.4.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.4.1`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
 3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
 4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
 

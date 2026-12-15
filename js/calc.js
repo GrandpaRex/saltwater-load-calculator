@@ -114,7 +114,10 @@ export function calculate(input) {
   }
 
   const topInches = top.inches;
-  const cutInches = cut.inches;
+  // A 0′ 0″ cut means the tank has no readable cut gauge (issue #1). The pull is
+  // then referenced from the Top Gauge with the same buffers, and flagged amber.
+  const noCut = cut.inches < EPS;
+  const cutInches = noCut ? topInches : cut.inches;
 
   if (cutInches > topInches + EPS) {
     return { ...base, status: 'red', message: 'Top Gauge cannot be lower than Cut Gauge', errors: ['top', 'cut'] };
@@ -154,6 +157,7 @@ export function calculate(input) {
     maximumAvailable,
     startingWater,
     limitedBy,
+    noCut,
   };
 
   if (recommendedLoad < minimumLoad) {
@@ -179,10 +183,10 @@ export function calculate(input) {
   }
 
   const meetsTarget = endingCut >= targetBuffer - EPS;
-  const status = meetsTarget ? 'green' : 'amber';
-  const message = meetsTarget
-    ? `OK for ${recommendedLoad} BBL`
-    : `OK for ${recommendedLoad} BBL · tolerance, under ${targetBuffer}″`;
+  const status = meetsTarget && !noCut ? 'green' : 'amber';
+  let message = `OK for ${recommendedLoad} BBL`;
+  if (noCut) message += ' · no cut, from Top';
+  else if (!meetsTarget) message += ` · tolerance, under ${targetBuffer}″`;
 
   return {
     ...base,

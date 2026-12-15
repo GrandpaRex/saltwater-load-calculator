@@ -72,6 +72,8 @@ All math is done in inches at full precision. Results are rounded only for displ
 3. Below 100 BBL, the app shows an insufficient-water warning and no load.
 4. `pullDepth = load ÷ BBL/in`, `bottomGauge = top − pullDepth`, `endingCut = cut − pullDepth`
 
+**No cut gauge:** some tanks can't be cut-gauged. Enter a Cut of 0′ 0″ and the pull is worked out from the Top Gauge instead, with the same buffers (2′ load line, 6″ bottom). The result is CAUTION: "OK for N BBL · no cut, from Top".
+
 Floating-point noise is absorbed by snapping intermediate values to 1e-9, so cases like exactly 95 BBL or a maximum exactly on 140 are decided correctly. A test sweeps every ¼″ cut from 0 to 20 ft for both tanks, both pull types, and all load limits, and asserts that the minimum buffer is never broken.
 
 **Multi-tank pulls (Tanks 1 / 2 / 3 in the header)**
