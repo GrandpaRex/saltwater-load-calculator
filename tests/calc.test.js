@@ -342,3 +342,41 @@ describe('no cut gauge (0′ 0″ cut, issue #1)', () => {
     assert.equal(r.status, 'green');
   });
 });
+
+describe('tank sizes (issues #2 and #3)', () => {
+  test('400-500 key is labeled 300–400 BBL, still 20 BBL/ft', () => {
+    assert.equal(TANKS['400-500'].label, '300–400 BBL');
+    assert.equal(TANKS['400-500'].barrelsPerFoot, 20);
+  });
+
+  test('500 BBL is provisional', () => {
+    assert.equal(TANKS['500'].provisional, true);
+  });
+
+  test('500 BBL: 140 BBL drops 4′ 4″', () => {
+    const r = run({ tank: '500', top: ft(12), cut: ft(6, 4) });
+    assert.equal(r.valid, true, r.message);
+    assert.equal(r.recommendedLoad, 140);
+    assert.ok(Math.abs(r.pullDepth - 52) < 1e-9, `drop ${r.pullDepth}`);
+    assert.equal(formatFeetInches(r.pullDepth), '4′ 4″');
+    assert.ok(Math.abs(r.endingCut - 24) < 1e-9);
+    assert.equal(r.status, 'green');
+  });
+
+  test('500 BBL: drop stays inside the field range 4′ 3″–4′ 4″', () => {
+    const r = run({ tank: '500', top: ft(15), cut: ft(10) });
+    assert.ok(r.pullDepth >= 51 - 1e-9 && r.pullDepth <= 52 + 1e-9);
+  });
+
+  test('500 BBL bottom pull: cut 4′ 10″ → 140, ends at 6″', () => {
+    const r = run({ tank: '500', pull: 'bottom', top: ft(10), cut: ft(4, 10) });
+    assert.equal(r.recommendedLoad, 140);
+    assert.ok(Math.abs(r.endingCut - 6) < 1e-9);
+  });
+
+  test('500 BBL, 2 tanks: 140 drops 2′ 2″ each', () => {
+    const r = calculate({ tankType: '500', pullType: 'loadline', loadLimit: 140, tankCount: 2, top: ft(10), cut: ft(6) });
+    assert.equal(r.recommendedLoad, 140);
+    assert.ok(Math.abs(r.pullDepth - 26) < 1e-9);
+  });
+});

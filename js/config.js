@@ -6,15 +6,23 @@
  */
 
 export const TANKS = Object.freeze({
-  '400-500': Object.freeze({
-    label: '400–500 BBL',
-    barrelsPerFoot: 20, // reference: 140 BBL = 7 ft
-    provisional: false,
-  }),
   '210': Object.freeze({
     label: '210 BBL',
     barrelsPerFoot: 14, // reference: 140 BBL = 10 ft
     provisional: true, // requires field confirmation
+  }),
+  // Key stays '400-500' so saved prefs keep working; the tanks are really 300–400 BBL (issue #2).
+  '400-500': Object.freeze({
+    label: '300–400 BBL',
+    barrelsPerFoot: 20, // reference: 140 BBL = 7 ft
+    provisional: false,
+  }),
+  '500': Object.freeze({
+    label: '500 BBL',
+    // Field report: 140 BBL drops 4′ 3″–4′ 4″. Uses the larger drop (4′ 4″ = 52″),
+    // the safer side: it predicts a lower Bottom Gauge and never over-pulls.
+    barrelsPerFoot: 420 / 13, // ≈ 32.31; reference: 140 BBL = 4′ 4″
+    provisional: true, // requires field confirmation (issue #3)
   }),
 });
 
