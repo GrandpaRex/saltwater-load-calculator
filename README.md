@@ -49,11 +49,11 @@ All calibrations and rules are in `js/config.js`:
 
 | Tank | BBL per foot | Reference |
 |---|---|---|
-| 210 BBL | 14 | 140 BBL = 10 ft (**provisional**) |
+| 210 BBL | ≈13.55 (420 ÷ 31) | 140 BBL = 10′ 4″ (field-confirmed) |
 | 300–400 BBL | 20 | 140 BBL = 7 ft |
 | 500 BBL | ≈32.31 (420 ÷ 13) | 140 BBL = 4′ 4″ (**provisional**; field reports 4′ 3″–4′ 4″, the larger drop is used to stay safe) |
 
-After field confirmation of a provisional tank (210 or 500 BBL), change `barrelsPerFoot` and set `provisional: false`. That hides the in-app warning. Then run `npm test`. The spec test cases for the 210 tank assume 14 BBL/ft, so update them as well. Bump `CACHE_VERSION` before you deploy.
+After field confirmation of a provisional tank (500 BBL), change `barrelsPerFoot` and set `provisional: false`. That hides the in-app warning. Then run `npm test`. Update that tank's test cases as well. Bump `CACHE_VERSION` before you deploy.
 
 ## Ko-fi link
 
