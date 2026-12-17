@@ -8,8 +8,9 @@
 export const TANKS = Object.freeze({
   '210': Object.freeze({
     label: '210 BBL',
-    barrelsPerFoot: 14, // reference: 140 BBL = 10 ft
-    provisional: true, // requires field confirmation
+    // Field-confirmed Dec 2026: 140 BBL drops 10′ 4″ (124″).
+    barrelsPerFoot: 420 / 31, // ≈ 13.55; reference: 140 BBL = 10′ 4″
+    provisional: false,
   }),
   // Key stays '400-500' so saved prefs keep working; the tanks are really 300–400 BBL (issue #2).
   '400-500': Object.freeze({

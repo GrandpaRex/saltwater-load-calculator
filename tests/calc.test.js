@@ -17,8 +17,8 @@ describe('spec example cases', () => {
     ['400-500', 'loadline', ft(12), ft(7, 4), 110, 78, 22],
     ['400-500', 'bottom', ft(10), ft(7), 130, 42, 6],
     ['400-500', 'bottom', ft(10), ft(7, 6), 140, 36, 6],
-    ['210', 'loadline', ft(15), ft(12), 140, 60, 24],
-    ['210', 'bottom', ft(15), ft(10, 6), 140, 60, 6],
+    ['210', 'loadline', ft(15), ft(12, 4), 140, 56, 24],
+    ['210', 'bottom', ft(15), ft(10, 10), 140, 56, 6],
   ];
 
   for (const [tank, pull, top, cut, load, bottom, endingCut] of cases) {
@@ -113,8 +113,8 @@ describe('rounding boundaries', () => {
     assert.ok(r.endingCut >= 21);
   });
   test('maximum exactly on increment is allowed (floating point safety)', () => {
-    // 210 tank: 14/12 BBL per inch. cut 141″ → max (120)*14/12 = 140 exactly
-    const r = run({ tank: '210', top: ft(15), cut: ft(11, 9) });
+    // 210 tank: 140 BBL = 124″. cut 145″ → max (124)″ at 21″ = 140 exactly
+    const r = run({ tank: '210', top: ft(15), cut: ft(12, 1) });
     assert.equal(r.recommendedLoad, 140);
     assert.ok(Math.abs(r.endingCut - 21) < 1e-9);
   });
@@ -265,8 +265,12 @@ describe('multi-tank pulls (one tank gauged, even split)', () => {
     assert.ok(Math.abs(r.perTankLoad - 140 / 3) < 1e-6);
     assert.equal(r.pullDepth, 28);
   });
-  test('210 tanks: 2-tank 140 drops 5′ each', () => {
-    assert.equal(pulls(2, ft(15), ft(12), { tank: '210' }).pullDepth, 60);
+  test('210 tanks: 140 drops 10′ 4″; 2-tank drops 5′ 2″ each', () => {
+    assert.equal(formatFeetInches(pulls(1, ft(15), ft(12, 4), { tank: '210' }).pullDepth), '10′ 4″');
+    assert.equal(pulls(2, ft(15), ft(12), { tank: '210' }).pullDepth, 62);
+  });
+  test('210 is no longer provisional', () => {
+    assert.equal(TANKS['210'].provisional, false);
   });
   test('buffer tolerance applies per tank', () => {
     // cut 56″: ideal 2×(32×5/3)=106.7→110; max 2×(35×5/3)=116.7→110; ends 21.... → amber
