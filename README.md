@@ -49,10 +49,11 @@ All calibrations and rules are in `js/config.js`:
 
 | Tank | BBL per foot | Reference |
 |---|---|---|
-| 400–500 BBL | 20 | 140 BBL = 7 ft |
 | 210 BBL | 14 | 140 BBL = 10 ft (**provisional**) |
+| 300–400 BBL | 20 | 140 BBL = 7 ft |
+| 500 BBL | ≈32.31 (420 ÷ 13) | 140 BBL = 4′ 4″ (**provisional**; field reports 4′ 3″–4′ 4″, the larger drop is used to stay safe) |
 
-After field confirmation of the 210 BBL tank, change `barrelsPerFoot` and set `provisional: false`. That hides the in-app warning. Then run `npm test`. The spec test cases for the 210 tank assume 14 BBL/ft, so update them as well. Bump `CACHE_VERSION` before you deploy.
+After field confirmation of a provisional tank (210 or 500 BBL), change `barrelsPerFoot` and set `provisional: false`. That hides the in-app warning. Then run `npm test`. The spec test cases for the 210 tank assume 14 BBL/ft, so update them as well. Bump `CACHE_VERSION` before you deploy.
 
 ## Ko-fi link
 
@@ -72,6 +73,8 @@ All math is done in inches at full precision. Results are rounded only for displ
 3. Below 100 BBL, the app shows an insufficient-water warning and no load.
 4. `pullDepth = load ÷ BBL/in`, `bottomGauge = top − pullDepth`, `endingCut = cut − pullDepth`
 
+**No cut gauge:** some tanks can't be cut-gauged. Enter a Cut of 0′ 0″ and the pull is worked out from the Top Gauge instead, with the same buffers (2′ load line, 6″ bottom). The result is CAUTION: "OK for N BBL · no cut, from Top".
+
 Floating-point noise is absorbed by snapping intermediate values to 1e-9, so cases like exactly 95 BBL or a maximum exactly on 140 are decided correctly. A test sweeps every ¼″ cut from 0 to 20 ft for both tanks, both pull types, and all load limits, and asserts that the minimum buffer is never broken.
 
 **Multi-tank pulls (Tanks 1 / 2 / 3 in the header)**
@@ -79,7 +82,7 @@ Floating-point noise is absorbed by snapping intermediate values to 1e-9, so cas
 You gauge one tank, and the other tanks in the pull are assumed to be the same. The load is split evenly, so every tank drops by the same amount and gives (load ÷ tanks) BBL. The 24″/21″ (Load Line) and 6″ (Bottom) buffers apply to each tank. The 100 BBL minimum and the load limit apply to the whole load.
 
 - `available = tanks × (cut − buffer) × BBL/in`, rounded as above
-- `pullDepth = load ÷ (tanks × BBL/in)`. For 140 BBL in 400–500 tanks, that's 7′ for 1 tank, 3′ 6″ for 2, and 2′ 4″ for 3.
+- `pullDepth = load ÷ (tanks × BBL/in)`. For 140 BBL in 300–400 tanks, that's 7′ for 1 tank, 3′ 6″ for 2, and 2′ 4″ for 3.
 - Bottom Gauge, Ending Cut, and Water Left are shown for the gauged tank. Each tank's share isn't rounded, so a 3-tank 140 is 46.7 BBL each.
 
 Example: 2 tanks, Top 7′, Cut 5′ 6″ → 140 BBL (70 × 2), Bottom Gauge 3′ 6″, Ending Cut 2′ 0″, GO.

@@ -21,7 +21,7 @@ js/app.js             UI wiring, localStorage prefs, theme, keyboard, SW registr
 sw.js                 Service worker: precache list and CACHE_VERSION
 manifest.webmanifest  PWA manifest (no orientation lock on purpose, so tablets can rotate)
 icons/                PNG icons (192, 512, maskable 512, apple-touch 180) and favicon.svg
-tests/calc.test.js    node:test suite (50 tests)
+tests/calc.test.js    node:test suite (63 tests)
 .github/workflows/deploy.yml  Runs tests, then deploys to Pages on push to main
 ```
 
@@ -29,14 +29,15 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 
 ## Business rules (as decided with the owner)
 
-- **Tanks:** 400–500 BBL = 20 BBL/ft. 210 BBL = 14 BBL/ft and is **provisional**: the UI shows a warning until `provisional: false` is set in config.
+- **Tanks:** 210 BBL = 14 BBL/ft (**provisional**). 300–400 BBL = 20 BBL/ft; its key is still `400-500` so saved prefs keep working (it was mislabeled 400–500, issue #2). 500 BBL = 420/13 ≈ 32.31 BBL/ft (**provisional**, issue #3): the field says 140 BBL drops 4′ 3″–4′ 4″, and the larger drop is used because it's the safe side. Provisional tanks show "<label> calibration is provisional" until `provisional: false` is set in config.
 - **Pull types:** **Load Line** (internal key `loadline`; formerly "Normal") has a 24″ target and a 21″ minimum. The 3″ tolerance exists only so the load can round up to the next 10 BBL. **Bottom** has 6″ for both target and minimum, with no tolerance.
 - **Load:** 10 BBL increments, 100 BBL minimum, 140 BBL trailer max, and never more than the selected load limit (100–140). The algorithm is round(ideal), then capped by floor(max at minimum buffer), then capped by the limit and by 140. Below 100 the result is "Not enough water for 100 BBL" and no load is recommended.
-- **Multi-tank (1/2/3):** the driver **gauges only one tank**. The other tanks are assumed identical. The load is split evenly and every tank drops the same depth: available = tanks × (cut − buffer) × BBL/in, and pullDepth = load ÷ (tanks × BBL/in). The buffers apply **per tank**. The 100 minimum and the load limit apply to the **whole load**. Each tank's share is not rounded (a 3-tank 140 is 46.7 each). Bottom Gauge, Ending Cut and Water Left are shown for the gauged tank. Check: for 140 BBL in a 400–500 tank, the drop is 7′, 3′ 6″ or 2′ 4″ for 1, 2 or 3 tanks.
+- **Multi-tank (1/2/3):** the driver **gauges only one tank**. The other tanks are assumed identical. The load is split evenly and every tank drops the same depth: available = tanks × (cut − buffer) × BBL/in, and pullDepth = load ÷ (tanks × BBL/in). The buffers apply **per tank**. The 100 minimum and the load limit apply to the **whole load**. Each tank's share is not rounded (a 3-tank 140 is 46.7 each). Bottom Gauge, Ending Cut and Water Left are shown for the gauged tank. Check: for 140 BBL in a 300–400 tank, the drop is 7′, 3′ 6″ or 2′ 4″ for 1, 2 or 3 tanks.
 - **Status:** green = GO "OK for N BBL". Amber = CAUTION "OK for N BBL · tolerance, under 24″". Red = STOP (not enough water, or invalid input). The status always includes text, never color alone.
 - **Inputs:** feet must be whole numbers. Inches may be decimals, with 0 ≤ in < 12. Blank inches count as 0. Inches without feet is incomplete. Negative values, non-numbers, and a Top lower than the Cut are rejected.
 - **Display:** values are rounded to the nearest ¼″ for display only. Internal math keeps full precision, and intermediate values are snapped to 1e-9 so boundaries like exactly 95 or exactly 140 decide correctly.
 - **Saved:** tank count, tank size, pull type and load limit persist in localStorage (`slc.prefs.v1`). Gauges are never saved. The theme (auto/dark/light) is stored in `slc.theme`.
+- **No cut gauge (issue #1):** a Cut of 0′ 0″ (or 0 with blank inches) means the tank has no readable cut. `calculate` then uses the Top as the cut, keeps the same buffers, sets `noCut: true`, and returns amber "OK for N BBL · no cut, from Top". Not enough water is still red.
 
 ## UI constraints
 
@@ -58,7 +59,7 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 ## Releasing
 
 1. Make the change and run `npm test` (Node 18+, no installs needed).
-2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.4.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
+2. **Bump `CACHE_VERSION` in `sw.js`** (currently `v1.5.0`). Without the bump, installed phones keep the old version. If you add a new asset file, add it to `ASSETS` in `sw.js` and to the copy step in `deploy.yml`.
 3. Serve locally with `python3 -m http.server 8080` and check phone (375×667, 320×568), tablet and desktop widths, plus airplane-mode offline.
 4. Get the owner's approval, then commit on a branch. The workflow deploys after merge to `main`.
 
@@ -66,6 +67,6 @@ Keep the engine separate from the UI. `calc.js` and `config.js` must never touch
 
 - **Ko-fi link:** `SUPPORT_URL` is `https://ko-fi.com/GrandpaRex`. The link is hidden on screens under 700px tall (SE-size phones) because there's no room for it there.
 - **Pre-existing overflow at unusual heights:** with Tanks 2 and the Install row showing, 375×548 (iPhone SE in Safari with toolbars) overflows by ~22px and 375×621 by ~11px. Not yet fixed; the spec sizes (320×568, 375×667) fit.
-- **210 BBL calibration** is still provisional and awaiting field confirmation. When it's confirmed, update `barrelsPerFoot` and the 210 test cases, and set `provisional: false`.
+- **210 and 500 BBL calibrations** are still provisional and awaiting field confirmation. When one is confirmed, update `barrelsPerFoot` and its test cases, and set `provisional: false`.
 - **Real devices:** the owner confirmed on an iPhone (Dec 2026) that Add to Home Screen and offline launch work. **Android is not yet tested**: check the Install button, safe areas, the numeric keyboard and offline launch.
 - **Not in scope yet:** accounts, a backend, sync, and load history.

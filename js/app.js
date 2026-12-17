@@ -58,7 +58,9 @@ const STATUS_LABEL = { green: 'GO', amber: 'CAUTION', red: 'STOP', empty: 'READY
 
 function render() {
   const settings = readSettings();
-  els.calNote.hidden = !TANKS[settings.tankType]?.provisional;
+  const tank = TANKS[settings.tankType];
+  els.calNote.hidden = !tank?.provisional;
+  if (tank?.provisional) els.calNote.textContent = `${tank.label} calibration is provisional — confirm in the field.`;
   els.waterLabel.textContent = settings.tankCount > 1 ? 'Left / Tank' : 'Water Left';
 
   const r = calculate({
