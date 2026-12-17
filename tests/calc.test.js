@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, parseGauge, formatFeetInches } from '../js/calc.js';
+import { calculate, parseGauge, formatFeetInches, formatBarrels } from '../js/calc.js';
 import { TANKS } from '../js/config.js';
 
 const ft = (feet, inches = '') => ({ feet: String(feet), inches: String(inches) });
@@ -123,11 +123,13 @@ describe('rounding boundaries', () => {
     const r = run({ top: ft(12, '0.3'), cut: ft(6, '9.0') });
     assert.equal(r.recommendedLoad, 100);
   });
-  test('bottom pull has no tolerance below 6″', () => {
-    // cut 89.9″: ideal (83.9)*5/3 = 139.83 → rounds 140, but max floor 130
+  test('bottom pull is exact: leaves exactly 6″, no 10 BBL rounding (#4)', () => {
+    // cut 89.9″: (83.9)*5/3 = 139.833… BBL, ends exactly on 6″
     const r = run({ pull: 'bottom', top: ft(10), cut: ft(7, 5.9) });
-    assert.equal(r.recommendedLoad, 130);
-    assert.ok(r.endingCut >= 6);
+    assert.ok(Math.abs(r.recommendedLoad - 139.8333333) < 1e-6, `${r.recommendedLoad}`);
+    assert.ok(Math.abs(r.endingCut - 6) < 1e-9);
+    assert.equal(r.status, 'green');
+    assert.equal(r.message, 'OK for 139.8 BBL');
   });
   test('ending cut never below minimum buffer across a sweep', () => {
     for (const tank of Object.keys(TANKS)) {
@@ -143,7 +145,9 @@ describe('rounding boundaries', () => {
             if (!r.valid) continue;
             const min = pull === 'loadline' ? 21 : 6;
             assert.ok(r.endingCut >= min - 1e-9, `${tank} ${pull} cut ${inches} endingCut ${r.endingCut}`);
-            assert.ok(r.recommendedLoad <= limit && r.recommendedLoad >= 100 && r.recommendedLoad % 10 === 0);
+            assert.ok(r.recommendedLoad <= limit && r.recommendedLoad >= 100 - 1e-9);
+            if (pull === 'loadline') assert.ok(r.recommendedLoad % 10 === 0);
+            else if (r.limitedBy === 'water') assert.ok(Math.abs(r.endingCut - 6) < 1e-6, `${tank} cut ${inches} exact`);
           }
         }
       }
@@ -229,9 +233,19 @@ describe('multi-tank pulls (one tank gauged, even split)', () => {
     tankCount: n, top, cut,
   });
 
-  test('140 BBL drops 7′ / 3′ 6″ / 2′ 4″ for 1 / 2 / 3 tanks', () => {
-    const depths = [1, 2, 3].map((n) => formatFeetInches(pulls(n, ft(12), ft(9)).pullDepth));
-    assert.deepEqual(depths, ['7′ 0″', '3′ 6″', '2′ 4″']);
+  test('140 BBL drops 7′ / 3′ 6″ / 2′ 4″ / 1′ 9″ for 1 / 2 / 3 / 4 tanks', () => {
+    const depths = [1, 2, 3, 4].map((n) => formatFeetInches(pulls(n, ft(12), ft(9)).pullDepth));
+    assert.deepEqual(depths, ['7′ 0″', '3′ 6″', '2′ 4″', '1′ 9″']);
+  });
+  test('4 tanks: 35 BBL each; buffers still per tank', () => {
+    const r = pulls(4, ft(5), ft(3, 9)); // 21″ above 24″ × 4 tanks = 140
+    assert.equal(r.recommendedLoad, 140);
+    assert.equal(r.perTankLoad, 35);
+    assert.ok(Math.abs(r.endingCut - 24) < 1e-9);
+    assert.equal(r.status, 'green');
+  });
+  test('5 tanks is rejected', () => {
+    assert.equal(pulls(5, ft(12), ft(9)).status, 'red');
   });
   test('2 tanks, top 7′ cut 5′ 6″: 140 BBL, 70 each, ends exactly on 24″ (GO)', () => {
     const r = pulls(2, ft(7), ft(5, 6));
@@ -274,17 +288,18 @@ describe('multi-tank pulls (one tank gauged, even split)', () => {
     assert.equal(r.perTankLoad, 40);
   });
   test('invalid tank count rejected', () => {
-    assert.equal(pulls(4, ft(12), ft(9)).valid, false);
+    assert.equal(pulls(5, ft(12), ft(9)).valid, false);
     assert.equal(pulls(0, ft(12), ft(9)).valid, false);
   });
   test('sweep: ending cut never below minimum for 2 and 3 tanks', () => {
-    for (const n of [2, 3]) for (const pull of ['loadline', 'bottom']) for (const limit of [100, 140]) {
+    for (const n of [2, 3, 4]) for (const pull of ['loadline', 'bottom']) for (const limit of [100, 140]) {
       for (let q = 0; q <= 15 * 48; q++) {
         const inches = q / 4;
         const r = pulls(n, ft(25), { feet: String(Math.floor(inches / 12)), inches: String(inches % 12) }, { pull, limit });
         if (!r.valid) continue;
         assert.ok(r.endingCut >= (pull === 'loadline' ? 21 : 6) - 1e-9, `n=${n} ${pull} cut ${inches}`);
-        assert.ok(r.recommendedLoad % 10 === 0 && r.recommendedLoad >= 100 && r.recommendedLoad <= limit);
+        assert.ok(r.recommendedLoad >= 100 - 1e-9 && r.recommendedLoad <= limit);
+        if (pull === 'loadline') assert.ok(r.recommendedLoad % 10 === 0);
       }
     }
   });
@@ -378,5 +393,40 @@ describe('tank sizes (issues #2 and #3)', () => {
     const r = calculate({ tankType: '500', pullType: 'loadline', loadLimit: 140, tankCount: 2, top: ft(10), cut: ft(6) });
     assert.equal(r.recommendedLoad, 140);
     assert.ok(Math.abs(r.pullDepth - 26) < 1e-9);
+  });
+});
+
+describe('exact bottom pull (issue #4)', () => {
+  test('odd load: cut 7′ 2″ in 300–400 → 133.3 BBL, ends at 6″', () => {
+    const r = run({ pull: 'bottom', top: ft(10), cut: ft(7, 2) });
+    assert.equal(formatBarrels(r.recommendedLoad), '133.3');
+    assert.ok(Math.abs(r.endingCut - 6) < 1e-9);
+    assert.equal(r.limitedBy, 'water');
+  });
+  test('whole-number exact load stays whole', () => {
+    const r = run({ pull: 'bottom', top: ft(10), cut: ft(7, 0.6) });
+    assert.equal(formatBarrels(r.recommendedLoad), '131');
+  });
+  test('still capped by trailer and load limit', () => {
+    assert.equal(run({ pull: 'bottom', top: ft(20), cut: ft(15) }).recommendedLoad, 140);
+    assert.equal(run({ pull: 'bottom', limit: 120, top: ft(20), cut: ft(15) }).recommendedLoad, 120);
+  });
+  test('still needs 100 BBL: 99.x is STOP', () => {
+    const r = run({ pull: 'bottom', top: ft(10), cut: ft(5, 5.9) }); // 59.9″ above 6″... → 99.8
+    assert.equal(r.valid, false);
+    assert.equal(r.insufficient, true);
+  });
+  test('exactly 100 BBL is allowed', () => {
+    const r = run({ pull: 'bottom', top: ft(10), cut: ft(5, 6) }); // 60″ above 6″ = 100
+    assert.equal(r.recommendedLoad, 100);
+    assert.equal(r.valid, true);
+  });
+  test('load line still rounds to 10 BBL', () => {
+    assert.equal(run({ top: ft(12), cut: ft(7, 4) }).recommendedLoad, 110);
+  });
+  test('formatBarrels rounds down to 0.1', () => {
+    assert.equal(formatBarrels(140), '140');
+    assert.equal(formatBarrels(136.66666), '136.6');
+    assert.equal(formatBarrels(129.99999999999), '130');
   });
 });

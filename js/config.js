@@ -29,7 +29,9 @@ export const TANKS = Object.freeze({
 /** Water buffers in inches, measured from the tank bottom. */
 export const PULL_TYPES = Object.freeze({
   loadline: Object.freeze({ label: 'Load Line', targetBuffer: 24, minimumBuffer: 21 }),
-  bottom: Object.freeze({ label: 'Bottom Pull', targetBuffer: 6, minimumBuffer: 6 }),
+  // Bottom pulls are exact: the load is whatever leaves exactly 6″, with no
+  // 10 BBL rounding (issue #4). Still capped by the load limit and trailer.
+  bottom: Object.freeze({ label: 'Bottom Pull', targetBuffer: 6, minimumBuffer: 6, exact: true }),
 });
 
 export const LOAD_LIMITS = Object.freeze([100, 110, 120, 130, 140]);
@@ -44,7 +46,7 @@ export const LOAD_RULES = Object.freeze({
  * Tanks per pull. The driver gauges one tank; the others are assumed the same.
  * The load is split evenly, so every tank drops the same depth.
  */
-export const TANK_COUNTS = Object.freeze([1, 2, 3]);
+export const TANK_COUNTS = Object.freeze([1, 2, 3, 4]);
 
 export const DEFAULTS = Object.freeze({
   tankCount: 1,
