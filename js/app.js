@@ -3,7 +3,7 @@
  * All business logic lives in calc.js / config.js.
  */
 
-import { calculate, formatFeetInches } from './calc.js';
+import { calculate, formatFeetInches, formatBarrels } from './calc.js';
 import { TANKS, LOAD_LIMITS, TANK_COUNTS, DEFAULTS, SUPPORT_URL } from './config.js';
 
 const STORE_KEY = 'slc.prefs.v1';
@@ -78,12 +78,13 @@ function render() {
 
   if (r.valid) {
     els.results.classList.remove('dim');
-    els.outLoad.textContent = String(r.recommendedLoad);
+    els.outLoad.textContent = formatBarrels(r.recommendedLoad);
+    els.outLoad.parentElement.classList.toggle('long', els.outLoad.textContent.length > 3);
     els.outBottom.textContent = formatFeetInches(r.bottomGauge);
     els.outDepth.textContent = formatFeetInches(r.pullDepth);
     els.outCut.textContent = formatFeetInches(r.endingCut);
     els.outWater.textContent = `${Math.round(r.remainingWater)} BBL`;
-    const each = Number.isInteger(r.perTankLoad) ? r.perTankLoad : r.perTankLoad.toFixed(1);
+    const each = formatBarrels(r.perTankLoad);
     els.outEach.textContent = `${each} BBL × ${r.tankCount} tanks`;
     els.outEach.hidden = r.tankCount === 1;
     els.outBottomEach.hidden = r.tankCount === 1;
@@ -92,6 +93,7 @@ function render() {
     els.outBottomEach.hidden = true;
     els.results.classList.add('dim');
     els.outLoad.textContent = r.insufficient ? '0' : '—';
+    els.outLoad.parentElement.classList.remove('long');
     els.outBottom.textContent = r.insufficient ? 'N/A' : '—';
     els.outDepth.textContent = '—';
     els.outCut.textContent = '—';
@@ -143,6 +145,11 @@ function wireInputs() {
 
   document.querySelectorAll('.settings input[type="radio"], #countSeg input[type="radio"]').forEach((radio) => {
     radio.addEventListener('change', () => {
+      // Bottom pulls are usually one tank at a time: switching to Bottom resets
+      // Tanks to 1. The driver can still pick more tanks afterwards.
+      if (radio.name === 'pull' && radio.value === 'bottom') {
+        document.querySelector('input[name="count"][value="1"]').checked = true;
+      }
       savePrefs(readSettings());
       render();
     });

@@ -65,6 +65,18 @@ export function formatFeetInches(totalInches) {
 }
 
 /**
+ * Format a load in BBL. Whole numbers stay whole; anything else is shown to
+ * 0.1 BBL, rounded DOWN so the display never promises more than is there.
+ * 140 → "140", 136.666… → "136.6"
+ */
+export function formatBarrels(bbl) {
+  if (!Number.isFinite(bbl)) return '—';
+  const s = snap(bbl);
+  if (Number.isInteger(s)) return String(s);
+  return (Math.floor(s * 10 + EPS) / 10).toFixed(1);
+}
+
+/**
  * Main calculation.
  *
  * Multi-tank pulls: the driver gauges ONE tank and the other tanks in the
@@ -135,12 +147,16 @@ export function calculate(input) {
   const idealAvailable = Math.max(0, snap(n * toBarrels(cutInches - targetBuffer)));
   const maximumAvailable = Math.max(0, snap(n * toBarrels(cutInches - minimumBuffer)));
 
-  const roundedLoad = Math.round(snap(idealAvailable / increment)) * increment;
-  const maximumRoundedLoad = Math.floor((maximumAvailable + EPS) / increment) * increment;
-  const recommendedLoad = Math.min(roundedLoad, maximumRoundedLoad, loadLimit, maximumTrailer);
+  // Exact pulls (Bottom) take every barrel above the buffer; others round to 10 BBL.
+  const waterLoad = pull.exact
+    ? maximumAvailable
+    : Math.min(
+        Math.round(snap(idealAvailable / increment)) * increment,
+        Math.floor((maximumAvailable + EPS) / increment) * increment,
+      );
+  const recommendedLoad = Math.min(waterLoad, loadLimit, maximumTrailer);
 
   // What limited the load: available water, the selected load limit, or trailer size.
-  const waterLoad = Math.min(roundedLoad, maximumRoundedLoad);
   let limitedBy = 'water';
   if (recommendedLoad < waterLoad) {
     limitedBy = loadLimit < maximumTrailer && recommendedLoad === loadLimit ? 'loadLimit' : 'trailer';
@@ -160,7 +176,7 @@ export function calculate(input) {
     noCut,
   };
 
-  if (recommendedLoad < minimumLoad) {
+  if (recommendedLoad < minimumLoad - EPS) {
     return {
       ...base,
       ...common,
@@ -184,7 +200,7 @@ export function calculate(input) {
 
   const meetsTarget = endingCut >= targetBuffer - EPS;
   const status = meetsTarget && !noCut ? 'green' : 'amber';
-  let message = `OK for ${recommendedLoad} BBL`;
+  let message = `OK for ${formatBarrels(recommendedLoad)} BBL`;
   if (noCut) message += ' · no cut, from Top';
   else if (!meetsTarget) message += ` · tolerance, under ${targetBuffer}″`;
 
