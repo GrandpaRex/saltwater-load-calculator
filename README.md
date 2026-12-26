@@ -99,7 +99,7 @@ Example: 2 tanks, Top 7′, Cut 5′ 6″ → 140 BBL (70 × 2), Bottom Gauge 3�
 
 Each status always shows text, not just a color.
 
-**Input rules:** Feet must be whole numbers. Inches may be decimals (e.g. `6.25`) and must be from 0 up to, but not including, 12. Leaving inches blank counts as 0″. Inches entered without feet, negative values, non-numbers, and a Top below the Cut are rejected, and no load is shown.
+**Input rules:** Feet must be whole numbers. Inches may be decimals (e.g. `6.25`) and must be from 0 up to, but not including, 12. Leaving inches blank counts as 0″. You can also leave feet blank and type the whole gauge in inches (e.g. `122`); it converts to 10′ 2″ when you leave the box. Negative values, non-numbers, and a Top below the Cut are rejected, and no load is shown.
 
 Tank count, tank size, pull type, and load limit are saved on the device. Gauges are not saved.
 
