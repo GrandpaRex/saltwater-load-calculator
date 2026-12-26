@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, parseGauge, formatFeetInches, formatBarrels } from '../js/calc.js';
+import { calculate, parseGauge, formatFeetInches, formatBarrels, splitInches } from '../js/calc.js';
 import { TANKS } from '../js/config.js';
 
 const ft = (feet, inches = '') => ({ feet: String(feet), inches: String(inches) });
@@ -174,7 +174,7 @@ describe('input validation', () => {
     assert.equal(r.valid, false);
     assert.equal(r.recommendedLoad, null);
   });
-  test('inches only (no feet) is incomplete', () => {
+  test('inches only (no feet) is total inches: top 6″ is below the cut', () => {
     const r = run({ top: ft('', 6), cut: ft(9) });
     assert.equal(r.valid, false);
     assert.equal(r.status, 'red');
@@ -432,5 +432,39 @@ describe('exact bottom pull (issue #4)', () => {
     assert.equal(formatBarrels(140), '140');
     assert.equal(formatBarrels(136.66666), '136.6');
     assert.equal(formatBarrels(129.99999999999), '130');
+  });
+});
+
+describe('inches-only input', () => {
+  test('parseGauge: blank feet, 122 in = 122″', () => {
+    const g = parseGauge('', '122');
+    assert.equal(g.ok, true);
+    assert.equal(g.inches, 122);
+    assert.equal(g.inchesOnly, true);
+  });
+  test('decimal inches only: 98.5', () => {
+    assert.equal(parseGauge('', '98.5').inches, 98.5);
+  });
+  test('inches only still rejects junk and negatives', () => {
+    assert.equal(parseGauge('', 'abc').ok, false);
+    assert.equal(parseGauge('', '-5').ok, false);
+  });
+  test('with feet entered, inches must still be under 12', () => {
+    assert.equal(parseGauge('9', '14').ok, false);
+  });
+  test('same result as feet + inches: 156 / 116 = 13′ / 9′ 8″', () => {
+    const a = run({ top: ft('', 156), cut: ft('', 116) });
+    const b = run({ top: ft(13), cut: ft(9, 8) });
+    assert.equal(a.recommendedLoad, b.recommendedLoad);
+    assert.equal(a.bottomGauge, b.bottomGauge);
+  });
+  test('0 inches only on the cut is still "no cut"', () => {
+    assert.equal(run({ top: ft(9), cut: ft('', 0) }).noCut, true);
+  });
+  test('splitInches converts for the boxes', () => {
+    assert.deepEqual(splitInches(122), { feet: 10, inches: 2 });
+    assert.deepEqual(splitInches(98.5), { feet: 8, inches: 2.5 });
+    assert.deepEqual(splitInches(8), { feet: 0, inches: 8 });
+    assert.deepEqual(splitInches(120), { feet: 10, inches: 0 });
   });
 });

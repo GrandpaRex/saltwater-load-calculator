@@ -3,7 +3,7 @@
  * All business logic lives in calc.js / config.js.
  */
 
-import { calculate, formatFeetInches, formatBarrels } from './calc.js';
+import { calculate, parseGauge, formatFeetInches, formatBarrels, splitInches } from './calc.js';
 import { TANKS, LOAD_LIMITS, TANK_COUNTS, DEFAULTS, SUPPORT_URL } from './config.js';
 
 const STORE_KEY = 'slc.prefs.v1';
@@ -116,14 +116,33 @@ function applyPrefs(p) {
   document.querySelector(`input[name="count"][value="${p.tankCount}"]`).checked = true;
 }
 
+// Inputs go topFt, topIn, cutFt, cutIn: odd indexes are inches boxes.
+function inchesOnly(i) {
+  return i % 2 === 1 && gaugeInputs[i - 1].value.trim() === '';
+}
+
+function convertInchesOnly(i) {
+  if (!inchesOnly(i)) return;
+  const raw = gaugeInputs[i].value.trim();
+  if (raw === '') return;
+  const g = parseGauge('', raw);
+  if (!g.ok) return;
+  const { feet, inches } = splitInches(g.inches);
+  gaugeInputs[i - 1].value = String(feet);
+  gaugeInputs[i].value = String(inches);
+  render();
+}
+
 function wireInputs() {
   gaugeInputs.forEach((input, i) => {
     input.addEventListener('input', (e) => {
       render();
       // Gauges never go past 2 digits: jump to the next box after the second
       // digit is typed. A decimal (6.5) stays put so it can be finished.
+      // Inches with a blank feet box can be the whole gauge (122), so wait for 3 digits.
       const typed = !e.inputType || e.inputType.startsWith('insert');
-      if (typed && /^\d{2}$/.test(input.value)) {
+      const digits = inchesOnly(i) ? 3 : 2;
+      if (typed && new RegExp(`^\\d{${digits}}$`).test(input.value)) {
         const next = gaugeInputs[i + 1];
         if (next) next.focus(); else input.blur();
       }
@@ -135,6 +154,8 @@ function wireInputs() {
       if (before === '') return;
       requestAnimationFrame(() => { if (input.value === before) input.select(); });
     });
+    // Leaving an inches box with feet blank turns total inches into feet + inches.
+    input.addEventListener('blur', () => convertInchesOnly(i));
     input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       e.preventDefault();

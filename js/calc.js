@@ -32,9 +32,15 @@ export function parseGauge(feetRaw, inchesRaw, name = 'Gauge') {
   const i = inchesRaw == null ? '' : String(inchesRaw).trim();
 
   if (f === '' && i === '') return { ok: false, empty: true, error: `Enter ${name}` };
-  if (f === '') return { ok: false, empty: false, error: `${name}: enter feet` };
   if (f.startsWith('-') || i.startsWith('-')) {
     return { ok: false, empty: false, error: `${name} cannot be negative` };
+  }
+  // Inches only (feet blank): the inches are the whole gauge, e.g. 122 = 10′ 2″.
+  if (f === '') {
+    if (!INCHES_RE.test(i)) return { ok: false, empty: false, error: `${name}: inches must be a number` };
+    const total = Number(i);
+    if (!Number.isFinite(total)) return { ok: false, empty: false, error: `${name} is not a valid number` };
+    return { ok: true, empty: false, inches: total, inchesOnly: true };
   }
   if (!FEET_RE.test(f)) return { ok: false, empty: false, error: `${name}: feet must be a whole number` };
   if (i !== '' && !INCHES_RE.test(i)) return { ok: false, empty: false, error: `${name}: inches must be a number` };
@@ -62,6 +68,17 @@ export function formatFeetInches(totalInches) {
   const whole = Math.floor(remQ / 4);
   const frac = ['', '¼', '½', '¾'][remQ % 4];
   return `${sign}${feet}′ ${whole}${frac}″`;
+}
+
+/**
+ * Split total inches into whole feet and leftover inches for the input boxes.
+ * 122 → { feet: 10, inches: 2 }, 98.5 → { feet: 8, inches: 2.5 }
+ */
+export function splitInches(total) {
+  const t = snap(total);
+  const feet = Math.floor(t / 12 + EPS);
+  const inches = Number(Math.max(0, snap(t - feet * 12)).toFixed(4));
+  return { feet, inches };
 }
 
 /**
